@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Create Notification{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span>LAN Notify</span>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="/dashboard" class="nav-item" id="nav-dashboard">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                Dashboard
+            </a>
+            <a href="/create-notification" class="nav-item active" id="nav-create">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                New Notification
+            </a>
+            <a href="/logout" class="nav-item" id="nav-logout">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                Logout
+            </a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <header class="page-header">
+            <h1>Create Notification</h1>
+            <p class="header-subtitle">Send a new notification to clients</p>
+        </header>
+
+        <div class="card form-card" id="create-notification-card">
+            <form id="notification-form" onsubmit="return submitNotification(event)">
+                <div class="form-row">
+                    <div class="form-group form-group-wide">
+                        <label for="notif-title">Title <span class="required">*</span></label>
+                        <input type="text" id="notif-title" name="title" placeholder="Notification title" required maxlength="255">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group form-group-wide">
+                        <label for="notif-message">Message <span class="required">*</span></label>
+                        <textarea id="notif-message" name="message" placeholder="Notification message..." rows="4" required></textarea>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group form-group-wide">
+                        <label for="notif-media">Media (optional)</label>
+                        <input type="file" id="notif-media" name="media" accept=".jpg,.jpeg,.png,.gif,.webp,.bmp,.mp4,.mov,.avi,.mkv,.webm,.mp3,.wav,.ogg,.pdf">
+                        <small class="form-hint">Images, video, audio, or PDF. Maximum 100 MB.</small>
+                    </div>
+                </div>
+                <div class="form-row form-row-2col">
+                    <div class="form-group">
+                        <label for="notif-priority">Priority</label>
+                        <select id="notif-priority" name="priority">
+                            <option value="LOW">Low</option>
+                            <option value="MEDIUM" selected>Medium</option>
+                            <option value="CRITICAL">Critical</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="notif-target-type">Target</label>
+                        <select id="notif-target-type" name="target_type" onchange="toggleTargetFields()">
+                            <option value="all">All Clients</option>
+                            <option value="client">Specific Clients</option>
+                            <option value="group">Group</option>
+                            <option value="ip_range">IP Range</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row" id="target-clients-row" style="display:none;">
+                    <div class="form-group form-group-wide">
+                        <label>Select Clients</label>
+                        <div class="checkbox-grid" id="client-checkboxes">
+                            {% for client in clients %}
+                            <label class="checkbox-item">
+                                <input type="checkbox" name="target_clients" value="{{ client.id }}">
+                                <span class="status-dot {{ 'status-online' if client.is_online else 'status-offline' }}"></span>
+                                {{ client.hostname }} ({{ client.ip_address }})
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                <div class="form-row" id="target-group-row" style="display:none;">
+                    <div class="form-group form-group-wide">
+                        <label for="notif-group">Group Name</label>
+                        <select id="notif-group" name="group_name">
+                            <option value="">Select a group</option>
+                            {% for group in groups %}
+                            <option value="{{ group }}">{{ group }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row" id="target-iprange-row" style="display:none;">
+                    <div class="form-group form-group-wide">
+                        <label for="notif-ip-range">IP Range (CIDR)</label>
+                        <input type="text" id="notif-ip-range" name="ip_range" placeholder="e.g. 192.168.1.0/24">
+                    </div>
+                </div>
+                <div class="form-row form-row-2col">
+                    <div class="form-group">
+                        <label for="notif-scheduled">Schedule (optional)</label>
+                        <input type="datetime-local" id="notif-scheduled" name="scheduled_time">
+                        <small class="form-hint">Leave empty for immediate</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="notif-expiry">Expiry (optional)</label>
+                        <input type="datetime-local" id="notif-expiry" name="expiry_time">
+                        <small class="form-hint">Auto-expire after this time</small>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <a href="/dashboard" class="btn btn-ghost" id="btn-cancel">Cancel</a>
+                    <button type="submit" class="btn btn-primary" id="btn-send-notification">Send Notification</button>
+                </div>
+            </form>
+            <div id="form-result" class="form-result" style="display:none;"></div>
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleTargetFields(){
+    const t=document.getElementById('notif-target-type').value;
+    document.getElementById('target-clients-row').style.display=t==='client'?'flex':'none';
+    document.getElementById('target-group-row').style.display=t==='group'?'flex':'none';
+    document.getElementById('target-iprange-row').style.display=t==='ip_range'?'flex':'none';
+}
+async function submitNotification(e){
+    e.preventDefault();
+    const title=document.getElementById('notif-title').value.trim();
+    const message=document.getElementById('notif-message').value.trim();
+    const priority=document.getElementById('notif-priority').value;
+    const targetType=document.getElementById('notif-target-type').value;
+    const st=document.getElementById('notif-scheduled').value;
+    const et=document.getElementById('notif-expiry').value;
+    const mediaFile=document.getElementById('notif-media').files[0];
+    const sendBtn=document.getElementById('btn-send-notification');
+    let targets=[];
+    if(targetType==='all'){targets.push({target_type:'all',target_value:null});}
+    else if(targetType==='client'){
+        const c=document.querySelectorAll('input[name="target_clients"]:checked');
+        if(!c.length){showResult('error','Select at least one client');return false;}
+        c.forEach(x=>targets.push({target_type:'client',target_value:x.value}));
+    }else if(targetType==='group'){
+        const g=document.getElementById('notif-group').value;
+        if(!g){showResult('error','Select a group');return false;}
+        targets.push({target_type:'group',target_value:g});
+    }else if(targetType==='ip_range'){
+        const r=document.getElementById('notif-ip-range').value.trim();
+        if(!r){showResult('error','Enter an IP range');return false;}
+        targets.push({target_type:'ip_range',target_value:r});
+    }
+    const payload={title,message,priority,targets};
+    if(st)payload.scheduled_time=new Date(st).toISOString();
+    if(et)payload.expiry_time=new Date(et).toISOString();
+    try{
+        sendBtn.disabled=true;
+        sendBtn.textContent=mediaFile?'Uploading Media...':'Sending...';
+        if(mediaFile){
+            const mediaPayload=new FormData();
+            mediaPayload.append('media',mediaFile);
+            const upload=await fetch('/api/admin/media',{method:'POST',body:mediaPayload});
+            if(!upload.ok){
+                const err=await upload.json();
+                showResult('error',err.detail||'Media upload failed');
+                return false;
+            }
+            const media=await upload.json();
+            payload.media_filename=media.media_filename;
+            payload.media_original_name=media.media_original_name;
+            payload.media_content_type=media.media_content_type;
+            payload.media_size_bytes=media.media_size_bytes;
+            sendBtn.textContent='Sending...';
+        }
+        const r=await fetch('/api/admin/notifications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+        if(r.ok){const d=await r.json();showResult('success','Notification #'+d.id+' created!');document.getElementById('notification-form').reset();toggleTargetFields();}
+        else{const err=await r.json();showResult('error',err.detail||'Failed');}
+    }catch(ex){showResult('error','Network error: '+ex.message);}
+    finally{
+        sendBtn.disabled=false;
+        sendBtn.textContent='Send Notification';
+    }
+    return false;
+}
+function showResult(type,msg){
+    const el=document.getElementById('form-result');
+    el.className='form-result form-result-'+type;el.textContent=msg;el.style.display='block';
+    setTimeout(()=>{el.style.display='none';},5000);
+}
+</script>
+{% endblock %}

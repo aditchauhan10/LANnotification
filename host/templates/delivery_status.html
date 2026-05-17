@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Delivery Status — #{{ notification.id }}{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span>LAN Notify</span>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="/dashboard" class="nav-item" id="nav-dashboard">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                Dashboard
+            </a>
+            <a href="/create-notification" class="nav-item" id="nav-create">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                New Notification
+            </a>
+            <a href="/logout" class="nav-item" id="nav-logout">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                Logout
+            </a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <header class="page-header">
+            <div>
+                <h1>Delivery Status</h1>
+                <p class="header-subtitle">Notification #{{ notification.id }}: {{ notification.title }}</p>
+            </div>
+            <a href="/dashboard" class="btn btn-ghost btn-sm">← Back</a>
+        </header>
+
+        <!-- Notification Info -->
+        <div class="card" id="notification-info-card">
+            <div class="card-header">
+                <h2>Notification Details</h2>
+                <span class="badge badge-{{ notification.priority | lower }}">{{ notification.priority }}</span>
+            </div>
+            <div class="detail-grid">
+                <div class="detail-item">
+                    <span class="detail-label">Status</span>
+                    <span class="badge badge-status-{{ notification.status }}">{{ notification.status }}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Created</span>
+                    <span>{{ notification.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Scheduled</span>
+                    <span>{{ notification.scheduled_time.strftime('%Y-%m-%d %H:%M') if notification.scheduled_time else 'Immediate' }}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Expires</span>
+                    <span>{{ notification.expiry_time.strftime('%Y-%m-%d %H:%M') if notification.expiry_time else 'Never' }}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Media</span>
+                    {% if notification.media_filename %}
+                    <a href="/static/uploads/{{ notification.media_filename }}" target="_blank" rel="noopener">{{ notification.media_original_name or 'Open media' }}</a>
+                    {% else %}
+                    <span>None</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="detail-message">
+                <span class="detail-label">Message</span>
+                <p>{{ notification.message }}</p>
+            </div>
+        </div>
+
+        <!-- Delivery Logs -->
+        <div class="card" id="delivery-logs-card">
+            <div class="card-header">
+                <h2>Client Delivery Status</h2>
+                <span class="badge badge-info">{{ logs | length }} targets</span>
+            </div>
+            <div class="table-wrapper">
+                <table class="data-table" id="delivery-table">
+                    <thead>
+                        <tr>
+                            <th>Client</th>
+                            <th>IP</th>
+                            <th>Status</th>
+                            <th>Sent</th>
+                            <th>Delivered</th>
+                            <th>Displayed</th>
+                            <th>Acknowledged</th>
+                            <th>Comment</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in logs %}
+                        <tr>
+                            <td>{{ log.client_hostname }}</td>
+                            <td class="cell-mono">{{ log.client_ip }}</td>
+                            <td><span class="badge badge-delivery-{{ log.status }}">{{ log.status }}</span></td>
+                            <td class="cell-date">{{ log.sent_at.strftime('%H:%M:%S') if log.sent_at else '—' }}</td>
+                            <td class="cell-date">{{ log.delivered_at.strftime('%H:%M:%S') if log.delivered_at else '—' }}</td>
+                            <td class="cell-date">{{ log.displayed_at.strftime('%H:%M:%S') if log.displayed_at else '—' }}</td>
+                            <td class="cell-date">{{ log.acknowledged_at.strftime('%H:%M:%S') if log.acknowledged_at else '—' }}</td>
+                            <td class="cell-comment">{{ log.comment or '—' }}</td>
+                        </tr>
+                        {% endfor %}
+                        {% if not logs %}
+                        <tr><td colspan="8" class="empty-state">No delivery logs</td></tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    setTimeout(function() { location.reload(); }, 10000);
+</script>
+{% endblock %}

@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+            <span>LAN Notify</span>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="/dashboard" class="nav-item active" id="nav-dashboard">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                Dashboard
+            </a>
+            <a href="/create-notification" class="nav-item" id="nav-create">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                New Notification
+            </a>
+            <a href="/logout" class="nav-item" id="nav-logout">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                Logout
+            </a>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <header class="page-header">
+            <h1>Dashboard</h1>
+            <p class="header-subtitle">System Overview</p>
+        </header>
+
+        <!-- Stats Cards -->
+        <div class="stats-grid">
+            <div class="stat-card" id="stat-online">
+                <div class="stat-icon stat-icon-green">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                </div>
+                <div class="stat-data">
+                    <span class="stat-value">{{ stats.online_clients }}</span>
+                    <span class="stat-label">Online Clients</span>
+                </div>
+            </div>
+            <div class="stat-card" id="stat-offline">
+                <div class="stat-icon stat-icon-red">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+                </div>
+                <div class="stat-data">
+                    <span class="stat-value">{{ stats.offline_clients }}</span>
+                    <span class="stat-label">Offline Clients</span>
+                </div>
+            </div>
+            <div class="stat-card" id="stat-active">
+                <div class="stat-icon stat-icon-blue">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                </div>
+                <div class="stat-data">
+                    <span class="stat-value">{{ stats.active_notifications }}</span>
+                    <span class="stat-label">Active Notifications</span>
+                </div>
+            </div>
+            <div class="stat-card" id="stat-pending">
+                <div class="stat-icon stat-icon-amber">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </div>
+                <div class="stat-data">
+                    <span class="stat-value">{{ stats.pending_deliveries }}</span>
+                    <span class="stat-label">Pending Deliveries</span>
+                </div>
+            </div>
+            <div class="stat-card" id="stat-acked">
+                <div class="stat-icon stat-icon-green">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                </div>
+                <div class="stat-data">
+                    <span class="stat-value">{{ stats.acknowledged_deliveries }}</span>
+                    <span class="stat-label">Acknowledged</span>
+                </div>
+            </div>
+            <div class="stat-card" id="stat-total">
+                <div class="stat-icon stat-icon-purple">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                </div>
+                <div class="stat-data">
+                    <span class="stat-value">{{ stats.total_notifications }}</span>
+                    <span class="stat-label">Total Notifications</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Two-column layout for tables -->
+        <div class="content-grid">
+            <!-- Recent Notifications -->
+            <div class="card" id="recent-notifications-card">
+                <div class="card-header">
+                    <h2>Recent Notifications</h2>
+                    <a href="/create-notification" class="btn btn-sm btn-primary" id="btn-new-notification">+ New</a>
+                </div>
+                <div class="table-wrapper">
+                    <table class="data-table" id="notifications-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Title</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for notif in recent_notifications %}
+                            <tr>
+                                <td>#{{ notif.id }}</td>
+                                <td class="cell-title">{{ notif.title }}</td>
+                                <td><span class="badge badge-{{ notif.priority | lower }}">{{ notif.priority }}</span></td>
+                                <td><span class="badge badge-status-{{ notif.status }}">{{ notif.status }}</span></td>
+                                <td class="cell-date">{{ notif.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td><a href="/delivery-status/{{ notif.id }}" class="btn btn-sm btn-ghost" id="btn-status-{{ notif.id }}">View</a></td>
+                            </tr>
+                            {% endfor %}
+                            {% if not recent_notifications %}
+                            <tr><td colspan="6" class="empty-state">No notifications yet</td></tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Client List -->
+            <div class="card" id="clients-card">
+                <div class="card-header">
+                    <h2>Registered Clients</h2>
+                    <span class="badge badge-info">{{ stats.total_clients }} total</span>
+                </div>
+                <div class="table-wrapper">
+                    <table class="data-table" id="clients-table">
+                        <thead>
+                            <tr>
+                                <th>Status</th>
+                                <th>Hostname</th>
+                                <th>IP Address</th>
+                                <th>Group</th>
+                                <th>Last Seen</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for client in clients %}
+                            <tr>
+                                <td>
+                                    <span class="status-dot {{ 'status-online' if client.is_online else 'status-offline' }}"></span>
+                                </td>
+                                <td>{{ client.hostname }}</td>
+                                <td class="cell-mono">{{ client.ip_address }}</td>
+                                <td>{{ client.group_name or '—' }}</td>
+                                <td class="cell-date">{{ client.last_seen.strftime('%Y-%m-%d %H:%M:%S') if client.last_seen else 'Never' }}</td>
+                            </tr>
+                            {% endfor %}
+                            {% if not clients %}
+                            <tr><td colspan="5" class="empty-state">No clients registered</td></tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Auto-refresh dashboard every 10 seconds
+    setTimeout(function() { location.reload(); }, 10000);
+</script>
+{% endblock %}

@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.Python
+.venv/
+venv/
+env/
+
+# OS/editor
+.DS_Store
+.idea/
+.vscode/
+
+# Local runtime data
+host/lan_notify.db
+host/lan_notify.db-*
+host/static/uploads/*
+host/uploads/*
+client/config.json
+client/config2.json
+
+# Build artifacts
+build/
+dist/
+*.spec
+client/build/
+client/dist/
+
+# Logs
+*.log

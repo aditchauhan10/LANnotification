@@ -1,0 +1,64 @@
+"""
+Database engine and session management for the host server.
+Uses SQLAlchemy with SQLite.
+"""
+import os
+from sqlalchemy import create_engine, event
+from sqlalchemy import inspect, text
+from sqlalchemy.orm import sessionmaker, declarative_base
+
+DATABASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATABASE_URL = f"sqlite:///{os.path.join(DATABASE_DIR, 'lan_notify.db')}"
+
+engine = create_engine(
+    DATABASE_URL,
+    connect_args={"check_same_thread": False},
+    echo=False,
+)
+
+# Enable WAL mode and foreign keys for SQLite
+@event.listens_for(engine, "connect")
+def set_sqlite_pragma(dbapi_connection, connection_record):
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA journal_mode=WAL")
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
+
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+Base = declarative_base()
+
+
+def get_db():
+    """FastAPI dependency that yields a database session."""
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def init_db():
+    """Create all tables if they don't exist."""
+    from host.models import Client, Notification, NotificationTarget, DeliveryLog  # noqa: F401
+    Base.metadata.create_all(bind=engine)
+    _ensure_notification_media_columns()
+
+
+def _ensure_notification_media_columns():
+    """Add media columns to existing SQLite databases created before this feature."""
+    inspector = inspect(engine)
+    if "notifications" not in inspector.get_table_names():
+        return
+
+    existing_columns = {column["name"] for column in inspector.get_columns("notifications")}
+    migrations = {
+        "media_filename": "ALTER TABLE notifications ADD COLUMN media_filename VARCHAR(255)",
+        "media_original_name": "ALTER TABLE notifications ADD COLUMN media_original_name VARCHAR(255)",
+        "media_content_type": "ALTER TABLE notifications ADD COLUMN media_content_type VARCHAR(100)",
+        "media_size_bytes": "ALTER TABLE notifications ADD COLUMN media_size_bytes INTEGER",
+    }
+
+    with engine.begin() as connection:
+        for column_name, statement in migrations.items():
+            if column_name not in existing_columns:
+                connection.execute(text(statement))

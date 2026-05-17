@@ -1,0 +1,8 @@
+{
+    "host_url": "http://<HOST_IP>:8000",
+    "poll_interval_seconds": 5,
+    "heartbeat_interval_seconds": 30,
+    "client_id": null,
+    "token": null,
+    "log_level": "INFO"
+}
