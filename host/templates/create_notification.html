@@ -113,6 +113,12 @@
                         <small class="form-hint">Auto-expire after this time</small>
                     </div>
                 </div>
+                <div class="form-row">
+                    <div class="form-group form-group-wide">
+                        <label>Reminder Timer</label>
+                        <div class="readonly-setting">Popup repeats every 5 minutes, up to 3 displays, then expires.</div>
+                    </div>
+                </div>
                 <div class="form-actions">
                     <a href="/dashboard" class="btn btn-ghost" id="btn-cancel">Cancel</a>
                     <button type="submit" class="btn btn-primary" id="btn-send-notification">Send Notification</button>
@@ -157,7 +163,7 @@ async function submitNotification(e){
         if(!r){showResult('error','Enter an IP range');return false;}
         targets.push({target_type:'ip_range',target_value:r});
     }
-    const payload={title,message,priority,targets};
+    const payload={title,message,priority,targets,reminder_interval_seconds:300,max_display_count:3};
     if(st)payload.scheduled_time=new Date(st).toISOString();
     if(et)payload.expiry_time=new Date(et).toISOString();
     try{

@@ -40,6 +40,8 @@ class LocalCache:
                 media_original_name TEXT,
                 media_content_type TEXT,
                 media_size_bytes INTEGER,
+                display_count INTEGER DEFAULT 0,
+                max_display_count INTEGER DEFAULT 3,
                 fetched_at TEXT DEFAULT CURRENT_TIMESTAMP,
                 is_displayed INTEGER DEFAULT 0,
                 is_acknowledged INTEGER DEFAULT 0
@@ -67,6 +69,8 @@ class LocalCache:
             "media_content_type": "ALTER TABLE cached_notifications ADD COLUMN media_content_type TEXT",
             "media_size_bytes": "ALTER TABLE cached_notifications ADD COLUMN media_size_bytes INTEGER",
             "client_id": "ALTER TABLE cached_notifications ADD COLUMN client_id INTEGER",
+            "display_count": "ALTER TABLE cached_notifications ADD COLUMN display_count INTEGER DEFAULT 0",
+            "max_display_count": "ALTER TABLE cached_notifications ADD COLUMN max_display_count INTEGER DEFAULT 3",
         }
         for column_name, statement in migrations.items():
             if column_name not in existing_columns:
@@ -78,8 +82,9 @@ class LocalCache:
             self.conn.execute("""
                 INSERT OR IGNORE INTO cached_notifications
                 (delivery_log_id, client_id, notification_id, title, message, priority, created_at, expiry_time,
-                 media_url, media_original_name, media_content_type, media_size_bytes)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 media_url, media_original_name, media_content_type, media_size_bytes,
+                 display_count, max_display_count)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 notif["delivery_log_id"],
                 client_id,
@@ -93,6 +98,8 @@ class LocalCache:
                 notif.get("media_original_name"),
                 notif.get("media_content_type"),
                 notif.get("media_size_bytes"),
+                notif.get("display_count", 0),
+                notif.get("max_display_count", 3),
             ))
             self.conn.execute("""
                 UPDATE cached_notifications
@@ -100,7 +107,9 @@ class LocalCache:
                     media_url = COALESCE(?, media_url),
                     media_original_name = COALESCE(?, media_original_name),
                     media_content_type = COALESCE(?, media_content_type),
-                    media_size_bytes = COALESCE(?, media_size_bytes)
+                    media_size_bytes = COALESCE(?, media_size_bytes),
+                    display_count = COALESCE(?, display_count),
+                    max_display_count = COALESCE(?, max_display_count)
                 WHERE delivery_log_id = ?
             """, (
                 client_id,
@@ -108,6 +117,8 @@ class LocalCache:
                 notif.get("media_original_name"),
                 notif.get("media_content_type"),
                 notif.get("media_size_bytes"),
+                notif.get("display_count", 0),
+                notif.get("max_display_count", 3),
                 notif["delivery_log_id"],
             ))
             self.conn.commit()

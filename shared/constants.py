@@ -36,6 +36,18 @@ class TargetType:
     ALL = "all"
 
 
+# ─── Admin-managed Groups ───────────────────────────────────────────
+class ClientGroup:
+    ADS = "ADs"
+    HEADS = "Heads"
+    ALL = [ADS, HEADS]
+
+
+# ─── Reminder Policy ────────────────────────────────────────────────
+REMINDER_INTERVAL_SECONDS = 300
+MAX_DISPLAY_COUNT = 3
+
+
 # ─── API Paths ──────────────────────────────────────────────────────
 API_PREFIX = "/api"
 

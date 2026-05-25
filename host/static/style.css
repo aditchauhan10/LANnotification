@@ -336,6 +336,7 @@ a:hover { text-decoration: underline; }
 .badge-delivery-delivered { background: rgba(79,125,245,0.15); color: var(--accent-blue); }
 .badge-delivery-displayed { background: rgba(167,139,250,0.15); color: var(--accent-purple); }
 .badge-delivery-acknowledged { background: rgba(52,211,153,0.15); color: var(--accent-green); }
+.badge-delivery-expired { background: rgba(92,96,115,0.15); color: var(--text-muted); }
 
 .badge-info { background: rgba(79,125,245,0.15); color: var(--accent-blue); }
 
@@ -430,6 +431,25 @@ a:hover { text-decoration: underline; }
 
 .form-group textarea { resize: vertical; min-height: 100px; }
 .form-group select { cursor: pointer; }
+
+.table-select {
+    background: var(--bg-input);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 12px;
+    font-family: var(--font);
+}
+
+.readonly-setting {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    color: var(--text-secondary);
+    font-size: 14px;
+}
 
 .form-hint {
     font-size: 12px;

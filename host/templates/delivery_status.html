@@ -64,6 +64,10 @@
                     <span>None</span>
                     {% endif %}
                 </div>
+                <div class="detail-item">
+                    <span class="detail-label">Reminder</span>
+                    <span>Every {{ notification.reminder_interval_seconds // 60 }} min, max {{ notification.max_display_count }} displays</span>
+                </div>
             </div>
             <div class="detail-message">
                 <span class="detail-label">Message</span>
@@ -87,6 +91,8 @@
                             <th>Sent</th>
                             <th>Delivered</th>
                             <th>Displayed</th>
+                            <th>Popup Count</th>
+                            <th>Next Popup</th>
                             <th>Acknowledged</th>
                             <th>Comment</th>
                         </tr>
@@ -100,12 +106,14 @@
                             <td class="cell-date">{{ log.sent_at.strftime('%H:%M:%S') if log.sent_at else '—' }}</td>
                             <td class="cell-date">{{ log.delivered_at.strftime('%H:%M:%S') if log.delivered_at else '—' }}</td>
                             <td class="cell-date">{{ log.displayed_at.strftime('%H:%M:%S') if log.displayed_at else '—' }}</td>
+                            <td class="cell-date">{{ log.display_count }} / {{ log.max_display_count }}</td>
+                            <td class="cell-date">{{ log.next_display_at.strftime('%H:%M:%S') if log.next_display_at else '—' }}</td>
                             <td class="cell-date">{{ log.acknowledged_at.strftime('%H:%M:%S') if log.acknowledged_at else '—' }}</td>
                             <td class="cell-comment">{{ log.comment or '—' }}</td>
                         </tr>
                         {% endfor %}
                         {% if not logs %}
-                        <tr><td colspan="8" class="empty-state">No delivery logs</td></tr>
+                        <tr><td colspan="10" class="empty-state">No delivery logs</td></tr>
                         {% endif %}
                     </tbody>
                 </table>

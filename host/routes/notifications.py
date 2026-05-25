@@ -3,7 +3,7 @@ Notification API routes: polling, acknowledgment, creation, and delivery trackin
 """
 import logging
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
 from sqlalchemy.orm import Session, joinedload
@@ -18,6 +18,7 @@ from host.schemas import (
 )
 from host.auth import get_client_from_token, get_admin_session
 from host.scheduler import resolve_and_create_delivery_logs
+from shared.constants import ClientGroup, MAX_DISPLAY_COUNT, REMINDER_INTERVAL_SECONDS
 
 logger = logging.getLogger("lan_notify.routes.notifications")
 router = APIRouter(prefix="/api", tags=["notifications"])
@@ -66,6 +67,9 @@ def _notification_response(notif: Notification, request: Request) -> dict:
         "media_content_type": notif.media_content_type,
         "media_size_bytes": notif.media_size_bytes,
         "media_url": _media_url_for(request, notif.media_filename),
+        "reminder_interval_seconds": notif.reminder_interval_seconds,
+        "max_display_count": notif.max_display_count,
+        "total_display_count": sum((log.display_count or 0) for log in notif.delivery_logs),
     }
 
 
@@ -104,6 +108,10 @@ def get_client_notifications(
         # Skip expired notifications
         if notif.expiry_time and notif.expiry_time <= now:
             continue
+        if (log.display_count or 0) >= notif.max_display_count:
+            continue
+        if log.next_display_at and log.next_display_at > now:
+            continue
 
         results.append(ClientNotification(
             notification_id=notif.id,
@@ -118,6 +126,9 @@ def get_client_notifications(
             media_original_name=notif.media_original_name,
             media_content_type=notif.media_content_type,
             media_size_bytes=notif.media_size_bytes,
+            display_count=log.display_count or 0,
+            max_display_count=notif.max_display_count,
+            next_display_at=log.next_display_at,
         ))
 
     return results
@@ -133,10 +144,15 @@ def acknowledge_notification(
     if req.client_id != client.id:
         raise HTTPException(status_code=403, detail="Token does not match client_id")
 
-    log = db.query(DeliveryLog).filter(
-        DeliveryLog.id == req.delivery_log_id,
-        DeliveryLog.client_id == client.id,
-    ).first()
+    log = (
+        db.query(DeliveryLog)
+        .filter(
+            DeliveryLog.id == req.delivery_log_id,
+            DeliveryLog.client_id == client.id,
+        )
+        .options(joinedload(DeliveryLog.notification))
+        .first()
+    )
 
     if not log:
         raise HTTPException(status_code=404, detail="Delivery log not found")
@@ -178,6 +194,23 @@ def update_delivery_status(
         if not log.delivered_at:
             log.delivered_at = now
         log.displayed_at = now
+        log.last_displayed_at = now
+        log.display_count = (log.display_count or 0) + 1
+        max_display_count = log.notification.max_display_count if log.notification else MAX_DISPLAY_COUNT
+        reminder_interval = log.notification.reminder_interval_seconds if log.notification else REMINDER_INTERVAL_SECONDS
+        if log.display_count >= max_display_count:
+            log.next_display_at = None
+        else:
+            log.next_display_at = now + timedelta(seconds=reminder_interval)
+    elif req.status == "displayed":
+        log.last_displayed_at = now
+        log.display_count = (log.display_count or 0) + 1
+        max_display_count = log.notification.max_display_count if log.notification else MAX_DISPLAY_COUNT
+        reminder_interval = log.notification.reminder_interval_seconds if log.notification else REMINDER_INTERVAL_SECONDS
+        if log.display_count >= max_display_count:
+            log.next_display_at = None
+        else:
+            log.next_display_at = now + timedelta(seconds=reminder_interval)
 
     db.commit()
     return {"status": "ok"}
@@ -236,6 +269,9 @@ def create_notification(
 ):
     """Create a new notification and resolve targets."""
     media_filename = _validate_uploaded_media(req.media_filename)
+    for target in req.targets:
+        if target.target_type == "group" and target.target_value not in ClientGroup.ALL:
+            raise HTTPException(status_code=400, detail="Group must be ADs or Heads")
 
     # Determine initial status
     if req.scheduled_time and req.scheduled_time > datetime.utcnow():
@@ -255,6 +291,8 @@ def create_notification(
         media_original_name=req.media_original_name if media_filename else None,
         media_content_type=req.media_content_type if media_filename else None,
         media_size_bytes=req.media_size_bytes if media_filename else None,
+        reminder_interval_seconds=req.reminder_interval_seconds,
+        max_display_count=req.max_display_count,
     )
     db.add(notif)
     db.flush()  # Get the ID
@@ -359,9 +397,40 @@ def get_delivery_status(
                 "acknowledged_at": log.acknowledged_at.isoformat() if log.acknowledged_at else None,
                 "comment": log.comment,
                 "status": log.status,
+                "display_count": log.display_count or 0,
+                "max_display_count": notif.max_display_count,
+                "next_display_at": log.next_display_at.isoformat() if log.next_display_at else None,
             }
             for log in logs
         ],
+    }
+
+
+@router.patch("/admin/clients/{client_id}/group")
+def update_client_group(
+    client_id: int,
+    group_name: Optional[str] = Query(None),
+    session: dict = Depends(get_admin_session),
+    db: Session = Depends(get_db),
+):
+    """Assign an existing client PC to ADs, Heads, or no group."""
+    client = db.query(Client).filter(Client.id == client_id).first()
+    if not client:
+        raise HTTPException(status_code=404, detail="Client not found")
+
+    normalized_group = group_name.strip() if group_name else None
+    if normalized_group in ("", "none", "None", "null"):
+        normalized_group = None
+    if normalized_group and normalized_group not in ClientGroup.ALL:
+        raise HTTPException(status_code=400, detail="Group must be ADs or Heads")
+
+    client.group_name = normalized_group
+    db.commit()
+    logger.info(f"Client #{client.id} group updated to {client.group_name or 'None'}")
+    return {
+        "id": client.id,
+        "hostname": client.hostname,
+        "group_name": client.group_name,
     }
 
 
@@ -376,6 +445,9 @@ def create_or_update_group(
     Assign clients within an IP range to a group.
     Updates group_name on matching clients.
     """
+    if group_name not in ClientGroup.ALL:
+        raise HTTPException(status_code=400, detail="Group must be ADs or Heads")
+
     import ipaddress
     try:
         network = ipaddress.ip_network(ip_range, strict=False)
@@ -402,15 +474,15 @@ def list_groups(
     session: dict = Depends(get_admin_session),
     db: Session = Depends(get_db),
 ):
-    """List all unique groups with client counts."""
+    """List fixed admin groups with client counts."""
     from sqlalchemy import func
-    groups = (
+    counts = dict(
         db.query(Client.group_name, func.count(Client.id))
-        .filter(Client.group_name != None)
+        .filter(Client.group_name.in_(ClientGroup.ALL))
         .group_by(Client.group_name)
         .all()
     )
     return [
-        {"group_name": name, "client_count": count}
-        for name, count in groups
+        {"group_name": name, "client_count": counts.get(name, 0)}
+        for name in ClientGroup.ALL
     ]

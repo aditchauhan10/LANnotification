@@ -361,11 +361,18 @@ class PopupManager:
         self._on_display_callback = callback
 
     def show_notification(self, notification: dict):
-        """Show a new notification popup or skip if already visible."""
+        """Show a notification popup or bring an existing reminder to the front."""
         dlid = notification["delivery_log_id"]
 
         if dlid in self.popups:
-            return  # Already showing
+            popup = self.popups[dlid]
+            if popup.is_minimized:
+                popup._toggle_minimize()
+            popup.bring_to_front()
+            if self._on_display_callback:
+                self._on_display_callback(dlid)
+            logger.info(f"Reminder popup for delivery #{dlid}: {notification.get('title')}")
+            return
 
         popup = NotificationPopup(notification)
         popup.accepted.connect(self._handle_accept)

@@ -53,6 +53,8 @@ class NotificationCreateRequest(BaseModel):
     media_original_name: Optional[str] = Field(default=None, max_length=255)
     media_content_type: Optional[str] = Field(default=None, max_length=100)
     media_size_bytes: Optional[int] = Field(default=None, ge=0)
+    reminder_interval_seconds: int = Field(default=300, ge=60)
+    max_display_count: int = Field(default=3, ge=1, le=10)
 
 class NotificationResponse(BaseModel):
     id: int
@@ -69,6 +71,9 @@ class NotificationResponse(BaseModel):
     media_content_type: Optional[str] = None
     media_size_bytes: Optional[int] = None
     media_url: Optional[str] = None
+    reminder_interval_seconds: int = 300
+    max_display_count: int = 3
+    total_display_count: int = 0
 
     class Config:
         from_attributes = True
@@ -87,6 +92,9 @@ class ClientNotification(BaseModel):
     media_original_name: Optional[str] = None
     media_content_type: Optional[str] = None
     media_size_bytes: Optional[int] = None
+    display_count: int = 0
+    max_display_count: int = 3
+    next_display_at: Optional[datetime] = None
 
 
 # ─── Acknowledgment Schemas ─────────────────────────────────────────

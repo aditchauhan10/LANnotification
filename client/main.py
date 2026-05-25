@@ -83,7 +83,7 @@ class NotificationClient:
         self.signal_bridge = SignalBridge()
         self.client_id = self.config.get("client_id")
         self.running = True
-        self._known_delivery_ids = set()
+        self._known_delivery_versions = {}
 
         # Wire up callbacks
         self.popup_manager.set_accept_callback(self._on_accept)
@@ -149,7 +149,7 @@ class NotificationClient:
         cached = self.cache.get_unacknowledged(self.client_id)
         for notif in cached:
             dlid = notif["delivery_log_id"]
-            self._known_delivery_ids.add(dlid)
+            self._known_delivery_versions[dlid] = notif.get("display_count", 0)
             if not self.popup_manager.has_popup(dlid):
                 self.popup_manager.show_notification({
                     "delivery_log_id": dlid,
@@ -161,6 +161,8 @@ class NotificationClient:
                     "media_original_name": notif.get("media_original_name"),
                     "media_content_type": notif.get("media_content_type"),
                     "media_size_bytes": notif.get("media_size_bytes"),
+                    "display_count": notif.get("display_count", 0),
+                    "max_display_count": notif.get("max_display_count", 3),
                 })
         if cached:
             logger.info(f"Restored {len(cached)} cached notifications")
@@ -207,7 +209,7 @@ class NotificationClient:
                         # Filter out already-known notifications
                         new_notifs = [
                             n for n in notifications
-                            if n["delivery_log_id"] not in self._known_delivery_ids
+                            if self._known_delivery_versions.get(n["delivery_log_id"]) != n.get("display_count", 0)
                         ]
                         if new_notifs:
                             self.signal_bridge.new_notifications.emit(new_notifs)
@@ -223,7 +225,7 @@ class NotificationClient:
         """Handle new notifications from polling thread (called on Qt main thread)."""
         for notif in notifications:
             dlid = notif["delivery_log_id"]
-            self._known_delivery_ids.add(dlid)
+            self._known_delivery_versions[dlid] = notif.get("display_count", 0)
 
             # Cache locally
             self.cache.store_notification(notif, self.client_id)

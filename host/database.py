@@ -41,24 +41,35 @@ def init_db():
     """Create all tables if they don't exist."""
     from host.models import Client, Notification, NotificationTarget, DeliveryLog  # noqa: F401
     Base.metadata.create_all(bind=engine)
-    _ensure_notification_media_columns()
+    _ensure_runtime_columns()
 
 
-def _ensure_notification_media_columns():
-    """Add media columns to existing SQLite databases created before this feature."""
+def _ensure_runtime_columns():
+    """Add columns to existing SQLite databases created before later features."""
     inspector = inspect(engine)
-    if "notifications" not in inspector.get_table_names():
-        return
+    table_names = set(inspector.get_table_names())
 
-    existing_columns = {column["name"] for column in inspector.get_columns("notifications")}
-    migrations = {
-        "media_filename": "ALTER TABLE notifications ADD COLUMN media_filename VARCHAR(255)",
-        "media_original_name": "ALTER TABLE notifications ADD COLUMN media_original_name VARCHAR(255)",
-        "media_content_type": "ALTER TABLE notifications ADD COLUMN media_content_type VARCHAR(100)",
-        "media_size_bytes": "ALTER TABLE notifications ADD COLUMN media_size_bytes INTEGER",
-    }
+    table_migrations = {}
+    if "notifications" in table_names:
+        table_migrations["notifications"] = {
+            "media_filename": "ALTER TABLE notifications ADD COLUMN media_filename VARCHAR(255)",
+            "media_original_name": "ALTER TABLE notifications ADD COLUMN media_original_name VARCHAR(255)",
+            "media_content_type": "ALTER TABLE notifications ADD COLUMN media_content_type VARCHAR(100)",
+            "media_size_bytes": "ALTER TABLE notifications ADD COLUMN media_size_bytes INTEGER",
+            "reminder_interval_seconds": "ALTER TABLE notifications ADD COLUMN reminder_interval_seconds INTEGER NOT NULL DEFAULT 300",
+            "max_display_count": "ALTER TABLE notifications ADD COLUMN max_display_count INTEGER NOT NULL DEFAULT 3",
+        }
+
+    if "delivery_logs" in table_names:
+        table_migrations["delivery_logs"] = {
+            "display_count": "ALTER TABLE delivery_logs ADD COLUMN display_count INTEGER NOT NULL DEFAULT 0",
+            "last_displayed_at": "ALTER TABLE delivery_logs ADD COLUMN last_displayed_at DATETIME",
+            "next_display_at": "ALTER TABLE delivery_logs ADD COLUMN next_display_at DATETIME",
+        }
 
     with engine.begin() as connection:
-        for column_name, statement in migrations.items():
-            if column_name not in existing_columns:
-                connection.execute(text(statement))
+        for table_name, migrations in table_migrations.items():
+            existing_columns = {column["name"] for column in inspector.get_columns(table_name)}
+            for column_name, statement in migrations.items():
+                if column_name not in existing_columns:
+                    connection.execute(text(statement))

@@ -7,6 +7,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import relationship
 from host.database import Base
+from shared.constants import MAX_DISPLAY_COUNT, REMINDER_INTERVAL_SECONDS
 
 
 class Client(Base):
@@ -44,6 +45,8 @@ class Notification(Base):
     media_original_name = Column(String(255), nullable=True)
     media_content_type = Column(String(100), nullable=True)
     media_size_bytes = Column(Integer, nullable=True)
+    reminder_interval_seconds = Column(Integer, nullable=False, default=REMINDER_INTERVAL_SECONDS)
+    max_display_count = Column(Integer, nullable=False, default=MAX_DISPLAY_COUNT)
 
     targets = relationship("NotificationTarget", back_populates="notification", cascade="all, delete-orphan")
     delivery_logs = relationship("DeliveryLog", back_populates="notification", cascade="all, delete-orphan")
@@ -77,6 +80,9 @@ class DeliveryLog(Base):
     sent_at = Column(DateTime, default=datetime.utcnow)
     delivered_at = Column(DateTime, nullable=True)
     displayed_at = Column(DateTime, nullable=True)
+    display_count = Column(Integer, nullable=False, default=0)
+    last_displayed_at = Column(DateTime, nullable=True)
+    next_display_at = Column(DateTime, nullable=True)
     acknowledged_at = Column(DateTime, nullable=True)
     comment = Column(Text, nullable=True)
 
@@ -92,6 +98,9 @@ class DeliveryLog(Base):
         """Compute delivery status from timestamps."""
         if self.acknowledged_at:
             return "acknowledged"
+        max_display_count = self.notification.max_display_count if self.notification else MAX_DISPLAY_COUNT
+        if self.display_count >= max_display_count:
+            return "expired"
         if self.displayed_at:
             return "displayed"
         if self.delivered_at:

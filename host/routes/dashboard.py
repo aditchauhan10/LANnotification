@@ -14,6 +14,7 @@ from host.auth import (
     verify_admin_credentials, create_admin_session,
     require_admin_session, ADMIN_SESSION_COOKIE,
 )
+from shared.constants import ClientGroup
 
 logger = logging.getLogger("lan_notify.routes.dashboard")
 router = APIRouter(tags=["dashboard"])
@@ -88,6 +89,7 @@ async def dashboard_page(request: Request, db: Session = Depends(get_db)):
     acknowledged_deliveries = db.query(func.count(DeliveryLog.id)).filter(
         DeliveryLog.acknowledged_at != None
     ).scalar()
+    popup_display_count = db.query(func.coalesce(func.sum(DeliveryLog.display_count), 0)).scalar()
 
     # Recent notifications
     recent_notifications = (
@@ -109,9 +111,11 @@ async def dashboard_page(request: Request, db: Session = Depends(get_db)):
             "active_notifications": active_notifications,
             "pending_deliveries": pending_deliveries,
             "acknowledged_deliveries": acknowledged_deliveries,
+            "popup_display_count": popup_display_count,
         },
         "recent_notifications": recent_notifications,
         "clients": clients,
+        "group_options": ClientGroup.ALL,
     })
 
 
@@ -124,18 +128,9 @@ async def create_notification_page(request: Request, db: Session = Depends(get_d
 
     clients = db.query(Client).order_by(Client.hostname).all()
 
-    # Get unique groups
-    groups = (
-        db.query(Client.group_name)
-        .filter(Client.group_name != None)
-        .distinct()
-        .all()
-    )
-    group_names = [g[0] for g in groups]
-
     return templates.TemplateResponse(request, "create_notification.html", context={
         "clients": clients,
-        "groups": group_names,
+        "groups": ClientGroup.ALL,
     })
 
 
@@ -174,6 +169,9 @@ async def delivery_status_page(
             "acknowledged_at": log.acknowledged_at,
             "comment": log.comment,
             "status": log.status,
+            "display_count": log.display_count or 0,
+            "max_display_count": notification.max_display_count,
+            "next_display_at": log.next_display_at,
         })
 
     return templates.TemplateResponse(request, "delivery_status.html", context={

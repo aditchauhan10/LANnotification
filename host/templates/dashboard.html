@@ -91,6 +91,15 @@
                     <span class="stat-label">Total Notifications</span>
                 </div>
             </div>
+            <div class="stat-card" id="stat-displays">
+                <div class="stat-icon stat-icon-blue">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18"/><path d="M12 3v18"/><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+                </div>
+                <div class="stat-data">
+                    <span class="stat-value">{{ stats.popup_display_count }}</span>
+                    <span class="stat-label">Popup Displays</span>
+                </div>
+            </div>
         </div>
 
         <!-- Two-column layout for tables -->
@@ -109,6 +118,7 @@
                                 <th>Title</th>
                                 <th>Priority</th>
                                 <th>Status</th>
+                                <th>Displays</th>
                                 <th>Created</th>
                                 <th>Actions</th>
                             </tr>
@@ -120,12 +130,13 @@
                                 <td class="cell-title">{{ notif.title }}</td>
                                 <td><span class="badge badge-{{ notif.priority | lower }}">{{ notif.priority }}</span></td>
                                 <td><span class="badge badge-status-{{ notif.status }}">{{ notif.status }}</span></td>
+                                <td class="cell-date">{{ notif.delivery_logs | sum(attribute='display_count') }} / {{ (notif.delivery_logs | length) * notif.max_display_count }}</td>
                                 <td class="cell-date">{{ notif.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
                                 <td><a href="/delivery-status/{{ notif.id }}" class="btn btn-sm btn-ghost" id="btn-status-{{ notif.id }}">View</a></td>
                             </tr>
                             {% endfor %}
                             {% if not recent_notifications %}
-                            <tr><td colspan="6" class="empty-state">No notifications yet</td></tr>
+                            <tr><td colspan="7" class="empty-state">No notifications yet</td></tr>
                             {% endif %}
                         </tbody>
                     </table>
@@ -157,7 +168,14 @@
                                 </td>
                                 <td>{{ client.hostname }}</td>
                                 <td class="cell-mono">{{ client.ip_address }}</td>
-                                <td>{{ client.group_name or '—' }}</td>
+                                <td>
+                                    <select class="table-select" onchange="updateClientGroup({{ client.id }}, this.value)">
+                                        <option value="" {{ 'selected' if not client.group_name else '' }}>None</option>
+                                        {% for group in group_options %}
+                                        <option value="{{ group }}" {{ 'selected' if client.group_name == group else '' }}>{{ group }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </td>
                                 <td class="cell-date">{{ client.last_seen.strftime('%Y-%m-%d %H:%M:%S') if client.last_seen else 'Never' }}</td>
                             </tr>
                             {% endfor %}
@@ -175,6 +193,16 @@
 
 {% block scripts %}
 <script>
+    async function updateClientGroup(clientId, groupName) {
+        const params = new URLSearchParams();
+        if (groupName) params.set('group_name', groupName);
+        const response = await fetch('/api/admin/clients/' + clientId + '/group?' + params.toString(), {method: 'PATCH'});
+        if (!response.ok) {
+            const err = await response.json();
+            alert(err.detail || 'Failed to update group');
+        }
+    }
+
     // Auto-refresh dashboard every 10 seconds
     setTimeout(function() { location.reload(); }, 10000);
 </script>

@@ -27,6 +27,7 @@ async def scheduler_loop():
             try:
                 _activate_scheduled_notifications(db)
                 _expire_old_notifications(db)
+                _expire_completed_reminder_notifications(db)
                 _update_client_online_status(db)
                 db.commit()
             except Exception as e:
@@ -67,6 +68,29 @@ def _expire_old_notifications(db: Session):
     for notif in expired:
         notif.status = "expired"
         logger.info(f"Expired notification #{notif.id}: {notif.title}")
+
+
+def _expire_completed_reminder_notifications(db: Session):
+    """Expire notifications after every target has acknowledged or reached max displays."""
+    active_notifications = (
+        db.query(Notification)
+        .filter(Notification.status == "active")
+        .all()
+    )
+
+    for notif in active_notifications:
+        logs = notif.delivery_logs
+        if not logs:
+            continue
+        all_done = all(
+            log.acknowledged_at or (log.display_count or 0) >= notif.max_display_count
+            for log in logs
+        )
+        if all_done:
+            notif.status = "expired"
+            if not notif.expiry_time:
+                notif.expiry_time = datetime.utcnow()
+            logger.info(f"Expired notification #{notif.id} after reminder limit: {notif.title}")
 
 
 def _update_client_online_status(db: Session):

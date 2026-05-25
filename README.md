@@ -26,7 +26,9 @@ A host-controlled notification system for Windows LAN environments. One host PC 
 - **Host Dashboard**: Create, schedule, and track notifications from a web UI
 - **Priority Levels**: LOW, MEDIUM, CRITICAL with visual differentiation
 - **Flexible Targeting**: Send to all, specific clients, groups, or IP ranges
+- **Fixed Client Groups**: Assign PCs to ADs or Heads from the dashboard and target either group
 - **Scheduling**: Immediate or time-scheduled notifications with expiry
+- **Reminder Timer**: Popups repeat every 5 minutes up to 3 displays, then expire
 - **Media Attachments**: Upload image, video, audio, or PDF media for clients to open from the popup
 - **Persistent Popups**: Always-on-top, no auto-dismiss, comment before accept
 - **Notification Stacking**: Multiple notifications stack vertically
@@ -116,10 +118,11 @@ The client will:
 
 1. Open the dashboard: `http://<host-ip>:8000`
 2. Login with admin credentials
-3. Click **"New Notification"**
-4. Fill in the form: title, message, priority, target
-5. Click **"Send Notification"**
-6. The notification will appear on the targeted clients within 5 seconds
+3. Assign clients to **ADs** or **Heads** from the dashboard if you want group targeting
+4. Click **"New Notification"**
+5. Fill in the form: title, message, priority, target, and optional media
+6. Click **"Send Notification"**
+7. The notification will appear on the targeted clients within 5 seconds and repeat every 5 minutes up to 3 displays if not acknowledged
 
 ## Packaging the Client as EXE
 
