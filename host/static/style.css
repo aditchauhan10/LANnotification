@@ -574,3 +574,163 @@ a:hover { text-decoration: underline; }
     .stats-grid { grid-template-columns: repeat(2, 1fr); }
     .form-row-2col { flex-direction: column; }
 }
+
+/* ─── Collapsible Delivery Details ──────────────────────────── */
+.delivery-details-row {
+    background: #11141c;
+}
+
+.delivery-details-row td {
+    padding: 0 !important;
+    border-bottom: 1px solid var(--border) !important;
+}
+
+.delivery-details-container {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.25s ease-out, padding 0.25s ease-out;
+    padding: 0 20px;
+}
+
+.delivery-details-container.expanded {
+    max-height: 1000px;
+    padding: 20px;
+    transition: max-height 0.35s ease-in, padding 0.35s ease-in;
+}
+
+.delivery-details-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+}
+
+.delivery-details-grid .detail-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.delivery-details-grid .detail-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.delivery-details-grid .detail-val {
+    font-size: 14px;
+    color: var(--text-primary);
+}
+
+.delivery-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    color: var(--text-primary);
+}
+
+/* Override displayed badge to be orange */
+.badge-delivery-displayed {
+    background: rgba(251, 146, 60, 0.15) !important;
+    color: #fb923c !important;
+}
+
+/* ─── Eye Icon Button ───────────────────────────────────────── */
+.btn-eye {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: var(--text-secondary);
+    padding: 4px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all var(--transition);
+}
+
+.btn-eye:hover {
+    color: var(--accent-blue);
+    background: var(--bg-hover);
+}
+
+/* ─── Modal Styles ──────────────────────────────────────────── */
+.modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+}
+
+.modal-backdrop.show {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.modal-content {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    width: 100%;
+    max-width: 500px;
+    padding: 24px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    transform: scale(0.9);
+    transition: transform 0.2s ease;
+}
+
+.modal-backdrop.show .modal-content {
+    transform: scale(1);
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px;
+}
+
+.modal-header h2 {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 0;
+}
+
+.modal-close {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 20px;
+    cursor: pointer;
+    line-height: 1;
+}
+
+.modal-close:hover {
+    color: var(--text-primary);
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 20px;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+}
+

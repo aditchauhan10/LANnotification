@@ -9,12 +9,13 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func
 
 from host.database import get_db
-from host.models import Client, Notification, DeliveryLog
+from host.models import Client, Notification, DeliveryLog, AdsSystem, HeadSystem
 from host.auth import (
     verify_admin_credentials, create_admin_session,
     require_admin_session, ADMIN_SESSION_COOKIE,
 )
-from shared.constants import ClientGroup
+from shared.constants import ClientGroup, DESIGNATIONS
+
 
 logger = logging.getLogger("lan_notify.routes.dashboard")
 router = APIRouter(tags=["dashboard"])
@@ -90,6 +91,8 @@ async def dashboard_page(request: Request, db: Session = Depends(get_db)):
         DeliveryLog.acknowledged_at != None
     ).scalar()
     popup_display_count = db.query(func.coalesce(func.sum(DeliveryLog.display_count), 0)).scalar()
+    total_ads_systems = db.query(func.count(AdsSystem.id)).scalar()
+    total_head_systems = db.query(func.count(HeadSystem.id)).scalar()
 
     # Recent notifications
     recent_notifications = (
@@ -112,11 +115,14 @@ async def dashboard_page(request: Request, db: Session = Depends(get_db)):
             "pending_deliveries": pending_deliveries,
             "acknowledged_deliveries": acknowledged_deliveries,
             "popup_display_count": popup_display_count,
+            "total_ads_systems": total_ads_systems,
+            "total_head_systems": total_head_systems,
         },
         "recent_notifications": recent_notifications,
         "clients": clients,
         "group_options": ClientGroup.ALL,
     })
+
 
 
 @router.get("/create-notification", response_class=HTMLResponse)
@@ -178,3 +184,32 @@ async def delivery_status_page(
         "notification": notification,
         "logs": enriched_logs,
     })
+
+
+@router.get("/ads", response_class=HTMLResponse)
+async def ads_page(request: Request, db: Session = Depends(get_db)):
+    """Render AD Systems management page."""
+    session = require_admin_session(request)
+    if not session:
+        return RedirectResponse(url="/login", status_code=302)
+
+    systems = db.query(AdsSystem).order_by(AdsSystem.hostname).all()
+    return templates.TemplateResponse(request, "ads_management.html", context={
+        "systems": systems,
+        "designations": DESIGNATIONS,
+    })
+
+
+@router.get("/heads", response_class=HTMLResponse)
+async def heads_page(request: Request, db: Session = Depends(get_db)):
+    """Render Head Systems management page."""
+    session = require_admin_session(request)
+    if not session:
+        return RedirectResponse(url="/login", status_code=302)
+
+    systems = db.query(HeadSystem).order_by(HeadSystem.hostname).all()
+    return templates.TemplateResponse(request, "heads_management.html", context={
+        "systems": systems,
+        "designations": DESIGNATIONS,
+    })
+

@@ -62,6 +62,7 @@ def _notification_response(notif: Notification, request: Request) -> dict:
         "scheduled_time": notif.scheduled_time,
         "expiry_time": notif.expiry_time,
         "status": notif.status,
+        "escalation_group": notif.escalation_group,
         "media_filename": notif.media_filename,
         "media_original_name": notif.media_original_name,
         "media_content_type": notif.media_content_type,
@@ -269,9 +270,10 @@ def create_notification(
 ):
     """Create a new notification and resolve targets."""
     media_filename = _validate_uploaded_media(req.media_filename)
-    for target in req.targets:
-        if target.target_type == "group" and target.target_value not in ClientGroup.ALL:
-            raise HTTPException(status_code=400, detail="Group must be ADs or Heads")
+    if req.targets:
+        for target in req.targets:
+            if target.target_type == "group" and target.target_value not in ClientGroup.ALL:
+                raise HTTPException(status_code=400, detail="Group must be ADs or Heads")
 
     # Determine initial status
     if req.scheduled_time and req.scheduled_time > datetime.utcnow():
@@ -287,6 +289,7 @@ def create_notification(
         scheduled_time=req.scheduled_time,
         expiry_time=req.expiry_time,
         status=status,
+        escalation_group=req.escalation_group,
         media_filename=media_filename,
         media_original_name=req.media_original_name if media_filename else None,
         media_content_type=req.media_content_type if media_filename else None,
@@ -298,11 +301,20 @@ def create_notification(
     db.flush()  # Get the ID
 
     # Add targets
-    for t in req.targets:
+    if req.targets:
+        for t in req.targets:
+            target = NotificationTarget(
+                notification_id=notif.id,
+                target_type=t.target_type,
+                target_value=t.target_value,
+            )
+            db.add(target)
+    else:
+        # Create escalation target
         target = NotificationTarget(
             notification_id=notif.id,
-            target_type=t.target_type,
-            target_value=t.target_value,
+            target_type="escalation",
+            target_value=req.escalation_group,
         )
         db.add(target)
 
@@ -315,7 +327,7 @@ def create_notification(
     db.commit()
     db.refresh(notif)
 
-    logger.info(f"Notification created: #{notif.id} '{notif.title}' [{notif.priority}] status={status}")
+    logger.info(f"Notification created: #{notif.id} '{notif.title}' [{notif.priority}] status={status} escalation={req.escalation_group}")
     return _notification_response(notif, request)
 
 

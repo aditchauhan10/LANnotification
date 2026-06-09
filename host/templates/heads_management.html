@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+{% block title %}Head Management{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+            <span>LAN Notify</span>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="/dashboard" class="nav-item" id="nav-dashboard">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                Dashboard
+            </a>
+            <a href="/create-notification" class="nav-item" id="nav-create">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                New Notification
+            </a>
+            <a href="/ads" class="nav-item" id="nav-ads">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+                AD Management
+            </a>
+            <a href="/heads" class="nav-item active" id="nav-heads">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                Head Management
+            </a>
+            <a href="/logout" class="nav-item" id="nav-logout">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                Logout
+            </a>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <header class="page-header">
+            <div>
+                <h1>Head Management</h1>
+                <p class="header-subtitle">Manage Division/Group Head systems</p>
+            </div>
+            <button class="btn btn-primary" onclick="showAddModal()" id="btn-add-system">+ Add New Head System</button>
+        </header>
+
+        <div class="card" id="head-systems-card">
+            <div class="table-wrapper">
+                <table class="data-table" id="systems-table">
+                    <thead>
+                        <tr>
+                            <th>Hostname</th>
+                            <th>IP Address</th>
+                            <th>Designation</th>
+                            <th>Remarks</th>
+                            <th style="width: 200px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for system in systems %}
+                        <tr id="sys-row-{{ system.id }}">
+                            <td style="font-weight: 600;">{{ system.hostname }}</td>
+                            <td class="cell-mono">{{ system.ip_address }}</td>
+                            <td>{{ system.designation or '—' }}</td>
+                            <td>{{ system.remarks or '—' }}</td>
+                            <td>
+                                <div style="display: flex; gap: 8px;">
+                                    <button class="btn btn-sm btn-ghost" onclick="showViewModal({{ system.id }})">View</button>
+                                    <button class="btn btn-sm btn-ghost" style="color: var(--accent-blue);" onclick="showEditModal({{ system.id }})">Edit</button>
+                                    <button class="btn btn-sm btn-ghost" style="color: var(--accent-red);" onclick="confirmDelete({{ system.id }}, '{{ system.hostname }}')">Delete</button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        {% if not systems %}
+                        <tr><td colspan="5" class="empty-state">No Head systems registered yet.</td></tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Add/Edit/View System Modal -->
+<div class="modal-backdrop" id="system-modal" onclick="if(event.target===this) closeModal()">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 id="modal-title">Add Head System</h2>
+            <button class="modal-close" onclick="closeModal()">&times;</button>
+        </div>
+        <div class="alert alert-error" id="modal-error" style="display: none;"></div>
+        <form id="system-form" onsubmit="handleFormSubmit(event)">
+            <input type="hidden" id="sys-id" name="id">
+            <div class="form-group" style="margin-bottom: 16px;">
+                <label for="sys-hostname">Hostname <span class="required">*</span></label>
+                <input type="text" id="sys-hostname" name="hostname" required maxlength="255" placeholder="e.g. HEAD-DESKTOP-01">
+            </div>
+            <div class="form-group" style="margin-bottom: 16px;">
+                <label for="sys-ip">IP Address <span class="required">*</span></label>
+                <input type="text" id="sys-ip" name="ip_address" required maxlength="45" placeholder="e.g. 192.168.1.10">
+            </div>
+            <div class="form-group" style="margin-bottom: 16px;">
+                <label for="sys-designation">Designation</label>
+                <select id="sys-designation" name="designation">
+                    <option value="">Select Designation</option>
+                    {% for des in designations %}
+                    <option value="{{ des }}">{{ des }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 16px;">
+                <label for="sys-remarks">Remarks</label>
+                <textarea id="sys-remarks" name="remarks" rows="3" placeholder="Additional details..."></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" onclick="closeModal()" id="btn-modal-cancel">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="btn-modal-save">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal-backdrop" id="delete-modal" onclick="if(event.target===this) closeDeleteModal()">
+    <div class="modal-content" style="max-width: 400px;">
+        <div class="modal-header">
+            <h2>Delete System?</h2>
+            <button class="modal-close" onclick="closeDeleteModal()">&times;</button>
+        </div>
+        <p style="margin-bottom: 20px; color: var(--text-secondary);">Are you sure you want to delete <strong id="delete-sys-name" style="color: var(--text-primary);"></strong> from Head Management? This action cannot be undone.</p>
+        <div class="modal-footer" style="margin-top: 0; padding-top: 0; border-top: none;">
+            <button type="button" class="btn btn-ghost" onclick="closeDeleteModal()">Cancel</button>
+            <button type="button" class="btn btn-primary" style="background: var(--accent-red);" onclick="executeDelete()" id="btn-delete-confirm">Delete</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentMode = 'add'; // 'add', 'edit', 'view'
+    let deleteTargetId = null;
+
+    function showAddModal() {
+        currentMode = 'add';
+        document.getElementById('modal-title').textContent = 'Add New Head System';
+        document.getElementById('system-form').reset();
+        document.getElementById('sys-id').value = '';
+        
+        // Enable inputs
+        enableInputs(true);
+        document.getElementById('btn-modal-save').style.display = 'inline-flex';
+        document.getElementById('modal-error').style.display = 'none';
+
+        const modal = document.getElementById('system-modal');
+        modal.classList.add('show');
+    }
+
+    async function showEditModal(id) {
+        currentMode = 'edit';
+        document.getElementById('modal-title').textContent = 'Edit Head System';
+        document.getElementById('modal-error').style.display = 'none';
+        
+        try {
+            const res = await fetch('/api/admin/heads/' + id);
+            if (!res.ok) throw new Error('Failed to fetch system details');
+            const data = await res.json();
+            
+            document.getElementById('sys-id').value = data.id;
+            document.getElementById('sys-hostname').value = data.hostname;
+            document.getElementById('sys-ip').value = data.ip_address;
+            document.getElementById('sys-designation').value = data.designation || '';
+            document.getElementById('sys-remarks').value = data.remarks || '';
+
+            enableInputs(true);
+            document.getElementById('btn-modal-save').style.display = 'inline-flex';
+
+            const modal = document.getElementById('system-modal');
+            modal.classList.add('show');
+        } catch (err) {
+            alert(err.message);
+        }
+    }
+
+    async function showViewModal(id) {
+        currentMode = 'view';
+        document.getElementById('modal-title').textContent = 'View Head System';
+        document.getElementById('modal-error').style.display = 'none';
+        
+        try {
+            const res = await fetch('/api/admin/heads/' + id);
+            if (!res.ok) throw new Error('Failed to fetch system details');
+            const data = await res.json();
+            
+            document.getElementById('sys-id').value = data.id;
+            document.getElementById('sys-hostname').value = data.hostname;
+            document.getElementById('sys-ip').value = data.ip_address;
+            document.getElementById('sys-designation').value = data.designation || '';
+            document.getElementById('sys-remarks').value = data.remarks || '';
+
+            enableInputs(false);
+            document.getElementById('btn-modal-save').style.display = 'none';
+
+            const modal = document.getElementById('system-modal');
+            modal.classList.add('show');
+        } catch (err) {
+            alert(err.message);
+        }
+    }
+
+    function closeModal() {
+        const modal = document.getElementById('system-modal');
+        modal.classList.remove('show');
+    }
+
+    function enableInputs(enable) {
+        document.getElementById('sys-hostname').disabled = !enable;
+        document.getElementById('sys-ip').disabled = !enable;
+        document.getElementById('sys-designation').disabled = !enable;
+        document.getElementById('sys-remarks').disabled = !enable;
+    }
+
+    function confirmDelete(id, hostname) {
+        deleteTargetId = id;
+        document.getElementById('delete-sys-name').textContent = hostname;
+        const modal = document.getElementById('delete-modal');
+        modal.classList.add('show');
+    }
+
+    function closeDeleteModal() {
+        const modal = document.getElementById('delete-modal');
+        modal.classList.remove('show');
+        deleteTargetId = null;
+    }
+
+    async function executeDelete() {
+        if (!deleteTargetId) return;
+        try {
+            const res = await fetch('/api/admin/heads/' + deleteTargetId, { method: 'DELETE' });
+            if (!res.ok) throw new Error('Failed to delete system');
+            closeDeleteModal();
+            location.reload();
+        } catch (err) {
+            alert(err.message);
+        }
+    }
+
+    async function handleFormSubmit(e) {
+        e.preventDefault();
+        const errDiv = document.getElementById('modal-error');
+        errDiv.style.display = 'none';
+
+        const id = document.getElementById('sys-id').value;
+        const hostname = document.getElementById('sys-hostname').value.trim();
+        const ip_address = document.getElementById('sys-ip').value.trim();
+        const designation = document.getElementById('sys-designation').value;
+        const remarks = document.getElementById('sys-remarks').value.trim();
+
+        const payload = { hostname, ip_address, designation, remarks };
+        const url = currentMode === 'add' ? '/api/admin/heads' : '/api/admin/heads/' + id;
+        const method = currentMode === 'add' ? 'POST' : 'PUT';
+
+        try {
+            const res = await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!res.ok) {
+                const errData = await res.json();
+                throw new Error(errData.detail || 'Failed to save system info');
+            }
+
+            closeModal();
+            location.reload();
+        } catch (err) {
+            errDiv.textContent = err.message;
+            errDiv.style.display = 'block';
+        }
+    }
+</script>
+{% endblock %}

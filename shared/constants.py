@@ -43,6 +43,25 @@ class ClientGroup:
     ALL = [ADS, HEADS]
 
 
+# ─── Escalation Groups ──────────────────────────────────────────────
+class EscalationGroup:
+    ALL = "ALL"
+    ADS = "ADS"
+    HEADS = "HEADS"
+    VALUES = [ALL, ADS, HEADS]
+
+
+# ─── Designations ───────────────────────────────────────────────────
+DESIGNATIONS = [
+    "Scientist B",
+    "Scientist C",
+    "Scientist D",
+    "Scientist E",
+    "Scientist F",
+    "Scientist G",
+]
+
+
 # ─── Reminder Policy ────────────────────────────────────────────────
 REMINDER_INTERVAL_SECONDS = 300
 MAX_DISPLAY_COUNT = 3

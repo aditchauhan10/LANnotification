@@ -39,7 +39,10 @@ def get_db():
 
 def init_db():
     """Create all tables if they don't exist."""
-    from host.models import Client, Notification, NotificationTarget, DeliveryLog  # noqa: F401
+    from host.models import (  # noqa: F401
+        Client, Notification, NotificationTarget, DeliveryLog,
+        AdsSystem, HeadSystem,
+    )
     Base.metadata.create_all(bind=engine)
     _ensure_runtime_columns()
 
@@ -58,6 +61,7 @@ def _ensure_runtime_columns():
             "media_size_bytes": "ALTER TABLE notifications ADD COLUMN media_size_bytes INTEGER",
             "reminder_interval_seconds": "ALTER TABLE notifications ADD COLUMN reminder_interval_seconds INTEGER NOT NULL DEFAULT 300",
             "max_display_count": "ALTER TABLE notifications ADD COLUMN max_display_count INTEGER NOT NULL DEFAULT 3",
+            "escalation_group": "ALTER TABLE notifications ADD COLUMN escalation_group VARCHAR(20)",
         }
 
     if "delivery_logs" in table_names:

@@ -39,14 +39,15 @@ class ClientInfo(BaseModel):
 # ─── Notification Schemas ───────────────────────────────────────────
 
 class NotificationTargetSchema(BaseModel):
-    target_type: str = Field(..., pattern="^(client|group|ip_range|all)$")
+    target_type: str = Field(..., pattern="^(client|group|ip_range|all|escalation)$")
     target_value: Optional[str] = None
 
 class NotificationCreateRequest(BaseModel):
     title: str = Field(..., min_length=1, max_length=255)
     message: str = Field(..., min_length=1)
     priority: str = Field(default="LOW", pattern="^(LOW|MEDIUM|CRITICAL)$")
-    targets: List[NotificationTargetSchema]
+    escalation_group: str = Field(default="ALL", pattern="^(ALL|ADS|HEADS)$")
+    targets: Optional[List[NotificationTargetSchema]] = None  # Kept for backward compat
     scheduled_time: Optional[datetime] = None
     expiry_time: Optional[datetime] = None
     media_filename: Optional[str] = Field(default=None, max_length=255)
@@ -66,6 +67,7 @@ class NotificationResponse(BaseModel):
     scheduled_time: Optional[datetime]
     expiry_time: Optional[datetime]
     status: str
+    escalation_group: Optional[str] = None
     media_filename: Optional[str] = None
     media_original_name: Optional[str] = None
     media_content_type: Optional[str] = None
@@ -151,3 +153,57 @@ class AdminLoginRequest(BaseModel):
 class AdminLoginResponse(BaseModel):
     status: str = "ok"
     message: str = "Login successful"
+
+
+# ─── AD System Schemas ──────────────────────────────────────────────
+
+class AdsSystemCreate(BaseModel):
+    hostname: str = Field(..., min_length=1, max_length=255)
+    ip_address: str = Field(..., min_length=7, max_length=45)
+    designation: Optional[str] = Field(default=None, max_length=100)
+    remarks: Optional[str] = None
+
+class AdsSystemUpdate(BaseModel):
+    hostname: Optional[str] = Field(default=None, min_length=1, max_length=255)
+    ip_address: Optional[str] = Field(default=None, min_length=7, max_length=45)
+    designation: Optional[str] = Field(default=None, max_length=100)
+    remarks: Optional[str] = None
+
+class AdsSystemResponse(BaseModel):
+    id: int
+    hostname: str
+    ip_address: str
+    designation: Optional[str]
+    remarks: Optional[str]
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+# ─── Head System Schemas ────────────────────────────────────────────
+
+class HeadSystemCreate(BaseModel):
+    hostname: str = Field(..., min_length=1, max_length=255)
+    ip_address: str = Field(..., min_length=7, max_length=45)
+    designation: Optional[str] = Field(default=None, max_length=100)
+    remarks: Optional[str] = None
+
+class HeadSystemUpdate(BaseModel):
+    hostname: Optional[str] = Field(default=None, min_length=1, max_length=255)
+    ip_address: Optional[str] = Field(default=None, min_length=7, max_length=45)
+    designation: Optional[str] = Field(default=None, max_length=100)
+    remarks: Optional[str] = None
+
+class HeadSystemResponse(BaseModel):
+    id: int
+    hostname: str
+    ip_address: str
+    designation: Optional[str]
+    remarks: Optional[str]
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True

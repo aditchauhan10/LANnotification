@@ -41,6 +41,7 @@ class Notification(Base):
     scheduled_time = Column(DateTime, nullable=True)
     expiry_time = Column(DateTime, nullable=True)
     status = Column(String(20), nullable=False, default="active")
+    escalation_group = Column(String(20), nullable=True)  # ALL, ADS, HEADS
     media_filename = Column(String(255), nullable=True)
     media_original_name = Column(String(255), nullable=True)
     media_content_type = Column(String(100), nullable=True)
@@ -61,8 +62,8 @@ class NotificationTarget(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     notification_id = Column(Integer, ForeignKey("notifications.id", ondelete="CASCADE"), nullable=False)
-    target_type = Column(String(20), nullable=False)  # client, group, ip_range, all
-    target_value = Column(String(255), nullable=True)  # client_id, group_name, CIDR, or null for all
+    target_type = Column(String(20), nullable=False)  # client, group, ip_range, all, escalation
+    target_value = Column(String(255), nullable=True)  # client_id, group_name, CIDR, null for all, or ALL/ADS/HEADS
 
     notification = relationship("Notification", back_populates="targets")
 
@@ -109,3 +110,35 @@ class DeliveryLog(Base):
 
     def __repr__(self):
         return f"<DeliveryLog(notification={self.notification_id}, client={self.client_id}, status={self.status})>"
+
+
+class AdsSystem(Base):
+    """AD (Assistant Director) system entry for escalation targeting."""
+    __tablename__ = "ads_systems"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    hostname = Column(String(255), unique=True, nullable=False, index=True)
+    ip_address = Column(String(45), unique=True, nullable=False, index=True)
+    designation = Column(String(100), nullable=True)
+    remarks = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    def __repr__(self):
+        return f"<AdsSystem(id={self.id}, hostname={self.hostname}, ip={self.ip_address})>"
+
+
+class HeadSystem(Base):
+    """Head system entry for escalation targeting."""
+    __tablename__ = "head_systems"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    hostname = Column(String(255), unique=True, nullable=False, index=True)
+    ip_address = Column(String(45), unique=True, nullable=False, index=True)
+    designation = Column(String(100), nullable=True)
+    remarks = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    def __repr__(self):
+        return f"<HeadSystem(id={self.id}, hostname={self.hostname}, ip={self.ip_address})>"

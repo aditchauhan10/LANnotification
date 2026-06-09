@@ -24,6 +24,9 @@ from host.scheduler import scheduler_loop
 from host.routes.clients import router as clients_router
 from host.routes.notifications import router as notifications_router
 from host.routes.dashboard import router as dashboard_router
+from host.routes.ads import router as ads_router
+from host.routes.heads import router as heads_router
+
 
 # ─── Logging Setup ──────────────────────────────────────────────
 logging.basicConfig(
@@ -76,6 +79,9 @@ app.mount("/static", StaticFiles(directory="host/static"), name="static")
 app.include_router(clients_router)
 app.include_router(notifications_router)
 app.include_router(dashboard_router)
+app.include_router(ads_router)
+app.include_router(heads_router)
+
 
 
 # ─── Health Check ───────────────────────────────────────────────

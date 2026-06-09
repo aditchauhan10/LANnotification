@@ -113,37 +113,78 @@ def _resolve_and_create_delivery_logs(db: Session, notification: Notification):
     Called when a notification is activated.
     """
     import ipaddress
+    from host.models import AdsSystem, HeadSystem
 
     target_client_ids = set()
 
-    for target in notification.targets:
-        if target.target_type == "all":
-            all_clients = db.query(Client).all()
-            target_client_ids.update(c.id for c in all_clients)
+    # Determine escalation group
+    escalation = notification.escalation_group
+    if not escalation:
+        for target in notification.targets:
+            if target.target_type == "escalation":
+                escalation = target.target_value
+                break
 
-        elif target.target_type == "client":
-            try:
-                client_id = int(target.target_value)
-                target_client_ids.add(client_id)
-            except (ValueError, TypeError):
-                logger.warning(f"Invalid client target value: {target.target_value}")
+    if escalation == "ADS":
+        ads_systems = db.query(AdsSystem).all()
+        all_clients = db.query(Client).all()
+        for c in all_clients:
+            matched = False
+            for ads in ads_systems:
+                if (c.hostname and ads.hostname and c.hostname.lower().strip() == ads.hostname.lower().strip()) or \
+                   (c.ip_address and ads.ip_address and c.ip_address.strip() == ads.ip_address.strip()):
+                    matched = True
+                    break
+            if matched:
+                target_client_ids.add(c.id)
 
-        elif target.target_type == "group":
-            clients = db.query(Client).filter(Client.group_name == target.target_value).all()
-            target_client_ids.update(c.id for c in clients)
+    elif escalation == "HEADS":
+        head_systems = db.query(HeadSystem).all()
+        all_clients = db.query(Client).all()
+        for c in all_clients:
+            matched = False
+            for head in head_systems:
+                if (c.hostname and head.hostname and c.hostname.lower().strip() == head.hostname.lower().strip()) or \
+                   (c.ip_address and head.ip_address and c.ip_address.strip() == head.ip_address.strip()):
+                    matched = True
+                    break
+            if matched:
+                target_client_ids.add(c.id)
 
-        elif target.target_type == "ip_range":
-            try:
-                network = ipaddress.ip_network(target.target_value, strict=False)
+    elif escalation == "ALL":
+        all_clients = db.query(Client).all()
+        target_client_ids.update(c.id for c in all_clients)
+
+    else:
+        # Fallback to existing target resolution
+        for target in notification.targets:
+            if target.target_type == "all":
                 all_clients = db.query(Client).all()
-                for c in all_clients:
-                    try:
-                        if ipaddress.ip_address(c.ip_address) in network:
-                            target_client_ids.add(c.id)
-                    except ValueError:
-                        pass
-            except ValueError:
-                logger.warning(f"Invalid IP range: {target.target_value}")
+                target_client_ids.update(c.id for c in all_clients)
+
+            elif target.target_type == "client":
+                try:
+                    client_id = int(target.target_value)
+                    target_client_ids.add(client_id)
+                except (ValueError, TypeError):
+                    logger.warning(f"Invalid client target value: {target.target_value}")
+
+            elif target.target_type == "group":
+                clients = db.query(Client).filter(Client.group_name == target.target_value).all()
+                target_client_ids.update(c.id for c in clients)
+
+            elif target.target_type == "ip_range":
+                try:
+                    network = ipaddress.ip_network(target.target_value, strict=False)
+                    all_clients = db.query(Client).all()
+                    for c in all_clients:
+                        try:
+                            if ipaddress.ip_address(c.ip_address) in network:
+                                target_client_ids.add(c.id)
+                        except ValueError:
+                            pass
+                except ValueError:
+                    logger.warning(f"Invalid IP range: {target.target_value}")
 
     # Create delivery logs for each target client (skip duplicates)
     for client_id in target_client_ids:
@@ -165,3 +206,4 @@ def _resolve_and_create_delivery_logs(db: Session, notification: Notification):
 def resolve_and_create_delivery_logs(db: Session, notification: Notification):
     """Public wrapper for use by route handlers."""
     _resolve_and_create_delivery_logs(db, notification)
+
